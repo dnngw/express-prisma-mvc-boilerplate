@@ -1,40 +1,39 @@
 import { AuthService } from '../services/auth.service.js';
+import { ApiResponse } from '../utils/apiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { ApiView } from '../views/api.view.js';
-import { UserView } from '../views/user.view.js';
 
 export class AuthController {
   static register = asyncHandler(async (req, res) => {
-    const { user, tokens } = await AuthService.register(req.body);
+    const data = await AuthService.register(req.body);
 
-    return ApiView.created(res, {
+    return ApiResponse.created(res, {
       message: 'User registered successfully',
-      data: UserView.toAuthPayload(user, tokens),
+      data,
     });
   });
 
   static login = asyncHandler(async (req, res) => {
-    const { user, tokens } = await AuthService.login(req.body);
+    const data = await AuthService.login(req.body);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'Login successful',
-      data: UserView.toAuthPayload(user, tokens),
+      data,
     });
   });
 
   static refresh = asyncHandler(async (req, res) => {
-    const { user, tokens } = await AuthService.refreshTokens(req.body);
+    const data = await AuthService.refreshTokens(req.body);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'Tokens refreshed successfully',
-      data: UserView.toAuthPayload(user, tokens),
+      data,
     });
   });
 
   static logout = asyncHandler(async (req, res) => {
     await AuthService.logout(req.body);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'Logged out successfully',
     });
   });
@@ -42,9 +41,9 @@ export class AuthController {
   static me = asyncHandler(async (req, res) => {
     const user = await AuthService.getAuthenticatedUser(req.user.id);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'Authenticated user profile retrieved',
-      data: UserView.toPublic(user),
+      data: user,
     });
   });
 }

@@ -20,7 +20,7 @@ A production-ready backend service boilerplate built with **Express 5**, **JavaS
 
 ## Architecture & Request Lifecycle
 
-`Routes` → `Middlewares (Auth / RBAC / Zod)` → `Controllers` → `Services` → `Repositories` → `Prisma 7 / Models` → `Views (JSON)`
+`Routes` → `Middlewares (Auth / RBAC / Zod)` → `Controllers` → `Services` → `Repositories` → `Prisma 7 / Models` → `ApiResponse (JSON)`
 
 ```text
 ├── prisma/
@@ -43,13 +43,10 @@ A production-ready backend service boilerplate built with **Express 5**, **JavaS
 │   │   ├── health.service.js
 │   │   ├── auth.service.js
 │   │   └── user.service.js
-│   ├── controllers/             # Thin HTTP controllers delegating to Services & Views
+│   ├── controllers/             # Thin HTTP controllers delegating to Services
 │   │   ├── health.controller.js
 │   │   ├── auth.controller.js
 │   │   └── user.controller.js
-│   ├── views/                   # JSON presenters & serializers
-│   │   ├── api.view.js          # Uniform { success, message, data, meta } envelope
-│   │   └── user.view.js         # Strips sensitive fields (e.g. passwordHash)
 │   ├── routes/                  # Express routers mapping URLs & middlewares to Controllers
 │   │   ├── index.js
 │   │   ├── health.routes.js
@@ -58,11 +55,11 @@ A production-ready backend service boilerplate built with **Express 5**, **JavaS
 │   ├── middlewares/             # Auth, RBAC, Zod validation, rate-limiting, error handler
 │   ├── validators/              # Zod request validation schemas
 │   ├── docs/                    # OpenAPI 3.0 specification
-│   ├── utils/                   # ApiError, asyncHandler, JWT, and password helpers
+│   ├── utils/                   # ApiResponse, ApiError, asyncHandler, JWT, and password helpers
 │   ├── app.js                   # Express application setup
 │   └── server.js                # HTTP server entry point & graceful shutdown
 ├── tests/
-│   ├── unit/                    # Unit tests for utilities, views, and services
+│   ├── unit/                    # Unit tests for utilities, models, and services
 │   └── integration/             # Supertest HTTP integration tests
 ├── Dockerfile
 ├── docker-compose.yml
@@ -166,7 +163,6 @@ docker compose up --build -d
 2. **Model (`src/models/<feature>.model.js`):** Define domain helpers, normalization functions, or constants.
 3. **Repository (`src/repositories/<feature>.repository.js`):** Encapsulate all `prisma.<model>.*` queries.
 4. **Service (`src/services/<feature>.service.js`):** Implement business logic, validations, and throw `ApiError`s when rules fail.
-5. **View (`src/views/<feature>.view.js`):** Serialize outgoing objects cleanly and return via `ApiView`.
-6. **Validator (`src/validators/<feature>.validator.js`):** Define Zod schemas for `body`, `query`, and `params`.
-7. **Controller (`src/controllers/<feature>.controller.js`):** Keep thin — call the Service and return via the View.
-8. **Routes (`src/routes/<feature>.routes.js`):** Wire endpoints with `authenticate`, `authorize`, and `validate`, then mount in `src/routes/index.js`.
+5. **Validator (`src/validators/<feature>.validator.js`):** Define Zod schemas for `body`, `query`, and `params`.
+6. **Controller (`src/controllers/<feature>.controller.js`):** Keep thin — call the Service and return via `ApiResponse`.
+7. **Routes (`src/routes/<feature>.routes.js`):** Wire endpoints with `authenticate`, `authorize`, and `validate`, then mount in `src/routes/index.js`.

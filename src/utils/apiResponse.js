@@ -1,4 +1,4 @@
-export class ApiView {
+export class ApiResponse {
   static success(res, { statusCode = 200, message = 'Success', data = null, meta = null } = {}) {
     const payload = {
       success: true,
@@ -14,13 +14,13 @@ export class ApiView {
   }
 
   static created(res, { message = 'Resource created successfully', data = null } = {}) {
-    return ApiView.success(res, { statusCode: 201, message, data });
+    return ApiResponse.success(res, { statusCode: 201, message, data });
   }
 
   static paginated(res, { message = 'Success', data = [], page = 1, limit = 10, total = 0 } = {}) {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       statusCode: 200,
       message,
       data,

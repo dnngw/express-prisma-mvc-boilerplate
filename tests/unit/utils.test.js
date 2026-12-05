@@ -8,7 +8,7 @@ import {
   verifyRefreshToken,
 } from '../../src/utils/jwt.js';
 import { comparePassword, hashPassword } from '../../src/utils/password.js';
-import { UserView } from '../../src/views/user.view.js';
+import { UserModel } from '../../src/models/user.model.js';
 
 describe('Password & JWT utilities', () => {
   it('hashes and verifies passwords accurately', async () => {
@@ -49,8 +49,8 @@ describe('Password & JWT utilities', () => {
     expect(future.getTime()).toBeGreaterThan(Date.now() + 14 * 60 * 1000);
   });
 
-  it('UserView strips sensitive fields like passwordHash', () => {
-    const serialized = UserView.toPublic({
+  it('UserModel.toPublic strips sensitive fields like passwordHash', () => {
+    const serialized = UserModel.toPublic({
       id: '550e8400-e29b-41d4-a716-446655440000',
       name: 'Alice',
       email: 'alice@example.com',

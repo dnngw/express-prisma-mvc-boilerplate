@@ -3,7 +3,7 @@ import { Prisma } from '../generated/prisma/index.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { ApiError } from '../utils/ApiError.js';
-import { ApiView } from '../views/api.view.js';
+import { ApiResponse } from '../utils/apiResponse.js';
 
 export const notFoundHandler = (req, _res, next) => {
   next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
@@ -64,5 +64,5 @@ export const errorHandler = (err, req, res, _next) => {
     });
   }
 
-  return ApiView.error(res, responsePayload);
+  return ApiResponse.error(res, responsePayload);
 };

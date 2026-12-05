@@ -20,4 +20,10 @@ export class UserModel {
   static normalizeName(name) {
     return name.trim();
   }
+
+  static toPublic(user) {
+    if (!user) return null;
+    const { passwordHash: _passwordHash, ...publicUser } = user;
+    return publicUser;
+  }
 }

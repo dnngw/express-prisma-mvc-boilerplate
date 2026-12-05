@@ -1,7 +1,6 @@
 import { UserService } from '../services/user.service.js';
+import { ApiResponse } from '../utils/apiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { ApiView } from '../views/api.view.js';
-import { UserView } from '../views/user.view.js';
 
 export class UserController {
   static list = asyncHandler(async (req, res) => {
@@ -15,9 +14,9 @@ export class UserController {
       isActive,
     });
 
-    return ApiView.paginated(res, {
+    return ApiResponse.paginated(res, {
       message: 'Users retrieved successfully',
-      data: UserView.toList(users),
+      data: users,
       page,
       limit,
       total,
@@ -25,11 +24,11 @@ export class UserController {
   });
 
   static create = asyncHandler(async (req, res) => {
-    const created = await UserService.createUser(req.body);
+    const user = await UserService.createUser(req.body);
 
-    return ApiView.created(res, {
+    return ApiResponse.created(res, {
       message: 'User created successfully',
-      data: UserView.toPublic(created),
+      data: user,
     });
   });
 
@@ -39,27 +38,27 @@ export class UserController {
       requester: req.user,
     });
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'User retrieved successfully',
-      data: UserView.toPublic(user),
+      data: user,
     });
   });
 
   static updateMe = asyncHandler(async (req, res) => {
-    const updated = await UserService.updateOwnProfile(req.user.id, req.body);
+    const user = await UserService.updateOwnProfile(req.user.id, req.body);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'Profile updated successfully',
-      data: UserView.toPublic(updated),
+      data: user,
     });
   });
 
   static updateById = asyncHandler(async (req, res) => {
-    const updated = await UserService.updateUserByAdmin(req.params.id, req.body);
+    const user = await UserService.updateUserByAdmin(req.params.id, req.body);
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'User updated successfully',
-      data: UserView.toPublic(updated),
+      data: user,
     });
   });
 
@@ -69,7 +68,7 @@ export class UserController {
       requesterId: req.user.id,
     });
 
-    return ApiView.success(res, {
+    return ApiResponse.success(res, {
       message: 'User deleted successfully',
     });
   });

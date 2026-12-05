@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { RefreshTokenModel } from '../models/refreshToken.model.js';
+import { UserModel } from '../models/user.model.js';
 import { RefreshTokenRepository } from '../repositories/refreshToken.repository.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -48,7 +49,7 @@ export class AuthService {
     });
 
     const tokens = await AuthService.issueTokensForUser(user);
-    return { user, tokens };
+    return { user: UserModel.toPublic(user), tokens };
   }
 
   static async login({ email, password }) {
@@ -67,7 +68,7 @@ export class AuthService {
     }
 
     const tokens = await AuthService.issueTokensForUser(user);
-    return { user, tokens };
+    return { user: UserModel.toPublic(user), tokens };
   }
 
   static async refreshTokens({ refreshToken }) {
@@ -103,7 +104,7 @@ export class AuthService {
     }
 
     return {
-      user: storedToken.user,
+      user: UserModel.toPublic(storedToken.user),
       tokens: {
         accessToken,
         refreshToken: nextRefreshToken,
@@ -121,6 +122,6 @@ export class AuthService {
     if (!user) {
       throw ApiError.notFound('User not found');
     }
-    return user;
+    return UserModel.toPublic(user);
   }
 }

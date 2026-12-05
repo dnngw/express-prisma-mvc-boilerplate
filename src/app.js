@@ -9,7 +9,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js
 import { apiRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { requestLogger } from './middlewares/requestLogger.middleware.js';
 import apiRoutes from './routes/index.js';
-import { ApiView } from './views/api.view.js';
+import { ApiResponse } from './utils/apiResponse.js';
 
 const app = express();
 
@@ -49,7 +49,7 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(requestLogger);
 
 app.get('/', (_req, res) => {
-  return ApiView.success(res, {
+  return ApiResponse.success(res, {
     message: `Welcome to ${env.APP_NAME}`,
     data: {
       version: 'v1',
