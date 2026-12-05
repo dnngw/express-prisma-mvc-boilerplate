@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.js';
-import { prisma } from '../../src/config/database.js';
+import { HealthRepository } from '../../src/repositories/health.repository.js';
 
 describe('Health & Documentation Endpoints', () => {
   beforeEach(() => {
@@ -23,7 +23,7 @@ describe('Health & Documentation Endpoints', () => {
   });
 
   it('GET /api/v1/health/ready returns 200 when database responds', async () => {
-    vi.spyOn(prisma, '$queryRaw').mockResolvedValueOnce([{ '?column?': 1 }]);
+    vi.spyOn(HealthRepository, 'pingDatabase').mockResolvedValueOnce(true);
 
     const res = await request(app).get('/api/v1/health/ready');
     expect(res.status).toBe(200);
@@ -31,7 +31,9 @@ describe('Health & Documentation Endpoints', () => {
   });
 
   it('GET /api/v1/health/ready returns 503 when database fails', async () => {
-    vi.spyOn(prisma, '$queryRaw').mockRejectedValueOnce(new Error('Connection refused'));
+    vi.spyOn(HealthRepository, 'pingDatabase').mockRejectedValueOnce(
+      new Error('Connection refused'),
+    );
 
     const res = await request(app).get('/api/v1/health/ready');
     expect(res.status).toBe(503);

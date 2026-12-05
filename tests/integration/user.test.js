@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.js';
-import { UserModel } from '../../src/models/user.model.js';
+import { UserRepository } from '../../src/repositories/user.repository.js';
 import { signAccessToken } from '../../src/utils/jwt.js';
 
 const adminUser = {
@@ -43,9 +43,9 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
   });
 
   it('GET /api/v1/users allows ADMIN and coerces pagination query params', async () => {
-    vi.spyOn(UserModel, 'findById').mockResolvedValueOnce(adminUser);
+    vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce(adminUser);
     const listSpy = vi
-      .spyOn(UserModel, 'findManyPaginated')
+      .spyOn(UserRepository, 'findManyPaginated')
       .mockResolvedValueOnce({ users: [adminUser, regularUser], total: 2 });
 
     const res = await request(app)
@@ -65,7 +65,7 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
   });
 
   it('GET /api/v1/users forbids non-admin USER role with 403', async () => {
-    vi.spyOn(UserModel, 'findById').mockResolvedValueOnce(regularUser);
+    vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce(regularUser);
 
     const res = await request(app)
       .get('/api/v1/users')
@@ -76,7 +76,7 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
   });
 
   it('GET /api/v1/users/:id allows user to read own profile but blocks reading another user', async () => {
-    vi.spyOn(UserModel, 'findById')
+    vi.spyOn(UserRepository, 'findById')
       .mockResolvedValueOnce(regularUser)
       .mockResolvedValueOnce(regularUser);
 
@@ -85,7 +85,7 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
       .set('Authorization', `Bearer ${userToken}`);
     expect(selfRes.status).toBe(200);
 
-    vi.spyOn(UserModel, 'findById').mockResolvedValueOnce(regularUser);
+    vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce(regularUser);
     const otherRes = await request(app)
       .get(`/api/v1/users/${adminUser.id}`)
       .set('Authorization', `Bearer ${userToken}`);
@@ -93,7 +93,7 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
   });
 
   it('DELETE /api/v1/users/:id prevents admin from deleting their own account', async () => {
-    vi.spyOn(UserModel, 'findById').mockResolvedValueOnce(adminUser);
+    vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce(adminUser);
 
     const res = await request(app)
       .delete(`/api/v1/users/${adminUser.id}`)

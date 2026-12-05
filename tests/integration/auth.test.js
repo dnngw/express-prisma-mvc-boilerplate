@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app.js';
-import { RefreshTokenModel } from '../../src/models/refreshToken.model.js';
-import { UserModel } from '../../src/models/user.model.js';
+import { RefreshTokenRepository } from '../../src/repositories/refreshToken.repository.js';
+import { UserRepository } from '../../src/repositories/user.repository.js';
 import { signAccessToken, signRefreshToken } from '../../src/utils/jwt.js';
 import { hashPassword } from '../../src/utils/password.js';
 
@@ -17,16 +17,16 @@ const mockUser = {
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
 
-describe('Auth MVC Endpoints', () => {
+describe('Auth MVC + Service + Repository Endpoints', () => {
   beforeEach(async () => {
     vi.restoreAllMocks();
     mockUser.passwordHash = await hashPassword('Secret@123');
   });
 
   it('POST /api/v1/auth/register creates a new user and returns tokens without passwordHash', async () => {
-    vi.spyOn(UserModel, 'findByEmail').mockResolvedValueOnce(null);
-    vi.spyOn(UserModel, 'create').mockResolvedValueOnce(mockUser);
-    vi.spyOn(RefreshTokenModel, 'create').mockResolvedValueOnce({ id: 'rt-1' });
+    vi.spyOn(UserRepository, 'findByEmail').mockResolvedValueOnce(null);
+    vi.spyOn(UserRepository, 'create').mockResolvedValueOnce(mockUser);
+    vi.spyOn(RefreshTokenRepository, 'create').mockResolvedValueOnce({ id: 'rt-1' });
 
     const res = await request(app).post('/api/v1/auth/register').send({
       name: 'Jane Doe',
@@ -55,8 +55,8 @@ describe('Auth MVC Endpoints', () => {
   });
 
   it('POST /api/v1/auth/login authenticates valid credentials and rejects wrong password', async () => {
-    vi.spyOn(UserModel, 'findByEmail').mockResolvedValue(mockUser);
-    vi.spyOn(RefreshTokenModel, 'create').mockResolvedValue({ id: 'rt-2' });
+    vi.spyOn(UserRepository, 'findByEmail').mockResolvedValue(mockUser);
+    vi.spyOn(RefreshTokenRepository, 'create').mockResolvedValue({ id: 'rt-2' });
 
     const okRes = await request(app).post('/api/v1/auth/login').send({
       email: 'jane@example.com',
@@ -75,14 +75,16 @@ describe('Auth MVC Endpoints', () => {
   it('POST /api/v1/auth/refresh rotates valid refresh token', async () => {
     const refreshToken = signRefreshToken({ sub: mockUser.id });
 
-    vi.spyOn(RefreshTokenModel, 'findValidByTokenHash').mockResolvedValueOnce({
+    vi.spyOn(RefreshTokenRepository, 'findByTokenHashWithUser').mockResolvedValueOnce({
       id: 'rt-1',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
       user: mockUser,
     });
     const revokeSpy = vi
-      .spyOn(RefreshTokenModel, 'revokeByTokenHash')
+      .spyOn(RefreshTokenRepository, 'revokeByTokenHash')
       .mockResolvedValueOnce({ count: 1 });
-    vi.spyOn(RefreshTokenModel, 'create').mockResolvedValueOnce({ id: 'rt-2' });
+    vi.spyOn(RefreshTokenRepository, 'create').mockResolvedValueOnce({ id: 'rt-2' });
 
     const res = await request(app).post('/api/v1/auth/refresh').send({ refreshToken });
 
@@ -98,7 +100,7 @@ describe('Auth MVC Endpoints', () => {
       role: mockUser.role,
     });
 
-    vi.spyOn(UserModel, 'findById').mockResolvedValue(mockUser);
+    vi.spyOn(UserRepository, 'findById').mockResolvedValue(mockUser);
 
     const res = await request(app)
       .get('/api/v1/auth/me')
