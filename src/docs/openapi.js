@@ -119,7 +119,9 @@ export const openApiSpec = {
           201: { description: 'User registered and tokens issued' },
           400: {
             description: 'Validation error',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } },
+            },
           },
           409: { description: 'Email already exists' },
         },

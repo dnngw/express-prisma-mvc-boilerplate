@@ -25,11 +25,7 @@ router
 router
   .route('/:id')
   .get(validate(userIdParamSchema), UserController.getById)
-  .patch(
-    authorize(Role.ADMIN),
-    validate(updateUserByAdminSchema),
-    UserController.updateById,
-  )
+  .patch(authorize(Role.ADMIN), validate(updateUserByAdminSchema), UserController.updateById)
   .delete(authorize(Role.ADMIN), validate(userIdParamSchema), UserController.deleteById);
 
 export default router;

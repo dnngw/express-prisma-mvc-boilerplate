@@ -8,6 +8,8 @@ export default defineConfig({
     seed: 'node prisma/seed.js',
   },
   datasource: {
-    url: process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/app_db?schema=public',
+    url:
+      process.env.DATABASE_URL ??
+      'postgresql://postgres:postgres@localhost:5432/app_db?schema=public',
   },
 });

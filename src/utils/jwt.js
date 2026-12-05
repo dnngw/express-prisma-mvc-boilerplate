@@ -36,13 +36,9 @@ export function signAccessToken({ sub, email, role }) {
 }
 
 export function signRefreshToken({ sub }) {
-  return jwt.sign(
-    { sub, jti: crypto.randomUUID(), type: 'refresh' },
-    env.JWT_REFRESH_SECRET,
-    {
-      expiresIn: env.JWT_REFRESH_EXPIRES_IN,
-    },
-  );
+  return jwt.sign({ sub, jti: crypto.randomUUID(), type: 'refresh' }, env.JWT_REFRESH_SECRET, {
+    expiresIn: env.JWT_REFRESH_EXPIRES_IN,
+  });
 }
 
 export function verifyAccessToken(token) {

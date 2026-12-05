@@ -17,10 +17,7 @@ export class ApiView {
     return ApiView.success(res, { statusCode: 201, message, data });
   }
 
-  static paginated(
-    res,
-    { message = 'Success', data = [], page = 1, limit = 10, total = 0 } = {},
-  ) {
+  static paginated(res, { message = 'Success', data = [], page = 1, limit = 10, total = 0 } = {}) {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     return ApiView.success(res, {

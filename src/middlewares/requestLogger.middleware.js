@@ -6,7 +6,8 @@ export const requestLogger = pinoHttp({
   logger,
   genReqId: (req, res) => {
     const existingId = req.headers['x-request-id'];
-    const requestId = typeof existingId === 'string' && existingId ? existingId : crypto.randomUUID();
+    const requestId =
+      typeof existingId === 'string' && existingId ? existingId : crypto.randomUUID();
     res.setHeader('x-request-id', requestId);
     return requestId;
   },

@@ -10,9 +10,7 @@ async function bootstrap() {
     await connectDatabase();
 
     server = app.listen(env.PORT, () => {
-      logger.info(
-        `Server listening on http://localhost:${env.PORT} [${env.NODE_ENV}]`,
-      );
+      logger.info(`Server listening on http://localhost:${env.PORT} [${env.NODE_ENV}]`);
       logger.info(`Swagger docs available at http://localhost:${env.PORT}/api/docs`);
     });
   } catch (error) {

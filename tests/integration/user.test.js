@@ -67,9 +67,7 @@ describe('User CRUD MVC & RBAC Endpoints', () => {
   it('GET /api/v1/users forbids non-admin USER role with 403', async () => {
     vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce(regularUser);
 
-    const res = await request(app)
-      .get('/api/v1/users')
-      .set('Authorization', `Bearer ${userToken}`);
+    const res = await request(app).get('/api/v1/users').set('Authorization', `Bearer ${userToken}`);
 
     expect(res.status).toBe(403);
     expect(res.body.success).toBe(false);
