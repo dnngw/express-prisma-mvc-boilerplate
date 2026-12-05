@@ -1,14 +1,28 @@
 import { prisma } from '../config/database.js';
-import { UserModel } from '../models/user.model.js';
+import { USER_SAFE_FIELDS, UserModel } from '../models/user.model.js';
 
 export class UserRepository {
   static async findById(id) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: USER_SAFE_FIELDS,
+    });
+  }
+
+  static async findByIdWithPassword(id) {
     return prisma.user.findUnique({
       where: { id },
     });
   }
 
   static async findByEmail(email) {
+    return prisma.user.findUnique({
+      where: { email: UserModel.normalizeEmail(email) },
+      select: USER_SAFE_FIELDS,
+    });
+  }
+
+  static async findByEmailWithPassword(email) {
     return prisma.user.findUnique({
       where: { email: UserModel.normalizeEmail(email) },
     });
@@ -36,6 +50,7 @@ export class UserRepository {
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,
+        select: USER_SAFE_FIELDS,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -54,6 +69,7 @@ export class UserRepository {
         passwordHash,
         ...(role ? { role } : {}),
       },
+      select: USER_SAFE_FIELDS,
     });
   }
 
@@ -69,12 +85,14 @@ export class UserRepository {
     return prisma.user.update({
       where: { id },
       data: payload,
+      select: USER_SAFE_FIELDS,
     });
   }
 
   static async deleteById(id) {
     return prisma.user.delete({
       where: { id },
+      select: USER_SAFE_FIELDS,
     });
   }
 }

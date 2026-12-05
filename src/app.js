@@ -14,19 +14,29 @@ import { ApiView } from './views/api.view.js';
 const app = express();
 
 app.disable('x-powered-by');
+if (env.TRUST_PROXY) {
+  app.set('trust proxy', 1);
+}
+
+const swaggerCspMiddleware = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:'],
+    },
+  },
+});
 
 app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:'],
-      },
-    },
-  }),
+  '/api/docs',
+  swaggerCspMiddleware,
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, { explorer: true }),
 );
+
+app.use(helmet());
 app.use(
   cors({
     origin: env.CORS_ORIGIN === '*' ? '*' : env.CORS_ORIGIN.split(',').map((o) => o.trim()),
@@ -52,7 +62,6 @@ app.get('/', (_req, res) => {
 app.get('/api/docs.json', (_req, res) => {
   res.status(200).json(openApiSpec);
 });
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { explorer: true }));
 
 app.use('/api/v1', apiRateLimiter, apiRoutes);
 

@@ -38,7 +38,7 @@ export class UserService {
   }
 
   static async updateOwnProfile(userId, { name, email, currentPassword, newPassword }) {
-    const user = await UserRepository.findById(userId);
+    const user = await UserRepository.findByIdWithPassword(userId);
     if (!user) {
       throw ApiError.notFound('User not found');
     }

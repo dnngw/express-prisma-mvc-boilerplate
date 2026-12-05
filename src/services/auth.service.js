@@ -52,7 +52,7 @@ export class AuthService {
   }
 
   static async login({ email, password }) {
-    const user = await UserRepository.findByEmail(email);
+    const user = await UserRepository.findByEmailWithPassword(email);
     if (!user) {
       throw ApiError.unauthorized('Invalid email or password');
     }
@@ -73,8 +73,8 @@ export class AuthService {
   static async refreshTokens({ refreshToken }) {
     verifyRefreshToken(refreshToken);
 
-    const tokenHash = hashToken(refreshToken);
-    const storedToken = await RefreshTokenRepository.findByTokenHashWithUser(tokenHash);
+    const oldTokenHash = hashToken(refreshToken);
+    const storedToken = await RefreshTokenRepository.findByTokenHashWithUser(oldTokenHash);
 
     if (
       !RefreshTokenModel.isValid(storedToken) ||
@@ -84,10 +84,32 @@ export class AuthService {
       throw ApiError.unauthorized('Refresh token is invalid, expired, or revoked');
     }
 
-    await RefreshTokenRepository.revokeByTokenHash(tokenHash);
-    const tokens = await AuthService.issueTokensForUser(storedToken.user);
+    const accessToken = signAccessToken({
+      sub: storedToken.user.id,
+      email: storedToken.user.email,
+      role: storedToken.user.role,
+    });
+    const nextRefreshToken = signRefreshToken({ sub: storedToken.user.id });
 
-    return { user: storedToken.user, tokens };
+    const rotated = await RefreshTokenRepository.rotateToken({
+      oldTokenHash,
+      newTokenHash: hashToken(nextRefreshToken),
+      userId: storedToken.user.id,
+      expiresAt: calculateExpiryDate(env.JWT_REFRESH_EXPIRES_IN),
+    });
+
+    if (!rotated) {
+      throw ApiError.unauthorized('Refresh token has already been used or revoked');
+    }
+
+    return {
+      user: storedToken.user,
+      tokens: {
+        accessToken,
+        refreshToken: nextRefreshToken,
+        expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+      },
+    };
   }
 
   static async logout({ refreshToken }) {

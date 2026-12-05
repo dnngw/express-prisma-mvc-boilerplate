@@ -55,7 +55,7 @@ describe('Auth MVC + Service + Repository Endpoints', () => {
   });
 
   it('POST /api/v1/auth/login authenticates valid credentials and rejects wrong password', async () => {
-    vi.spyOn(UserRepository, 'findByEmail').mockResolvedValue(mockUser);
+    vi.spyOn(UserRepository, 'findByEmailWithPassword').mockResolvedValue(mockUser);
     vi.spyOn(RefreshTokenRepository, 'create').mockResolvedValue({ id: 'rt-2' });
 
     const okRes = await request(app).post('/api/v1/auth/login').send({
@@ -81,15 +81,14 @@ describe('Auth MVC + Service + Repository Endpoints', () => {
       expiresAt: new Date(Date.now() + 60_000),
       user: mockUser,
     });
-    const revokeSpy = vi
-      .spyOn(RefreshTokenRepository, 'revokeByTokenHash')
-      .mockResolvedValueOnce({ count: 1 });
-    vi.spyOn(RefreshTokenRepository, 'create').mockResolvedValueOnce({ id: 'rt-2' });
+    const rotateSpy = vi
+      .spyOn(RefreshTokenRepository, 'rotateToken')
+      .mockResolvedValueOnce({ id: 'rt-2' });
 
     const res = await request(app).post('/api/v1/auth/refresh').send({ refreshToken });
 
     expect(res.status).toBe(200);
-    expect(revokeSpy).toHaveBeenCalledOnce();
+    expect(rotateSpy).toHaveBeenCalledOnce();
     expect(res.body.data.tokens).toHaveProperty('accessToken');
   });
 

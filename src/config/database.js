@@ -3,9 +3,15 @@ import { PrismaClient } from '../generated/prisma/index.js';
 import { env } from './env.js';
 import { logger } from './logger.js';
 
-const adapter = new PrismaPg({
-  connectionString: env.DATABASE_URL,
-});
+const adapter = new PrismaPg(
+  {
+    connectionString: env.DATABASE_URL,
+  },
+  {
+    onPoolError: (err) => logger.error({ err }, 'PostgreSQL connection pool error'),
+    onConnectionError: (err) => logger.error({ err }, 'PostgreSQL client connection error'),
+  },
+);
 
 export const prisma = new PrismaClient({
   adapter,

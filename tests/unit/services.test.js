@@ -40,10 +40,31 @@ describe('AuthService & UserService unit tests', () => {
     });
   });
 
+  it('AuthService.refreshTokens rejects concurrent token replay when atomic rotation returns null', async () => {
+    const token = signRefreshToken({ sub: '550e8400-e29b-41d4-a716-446655440001' });
+
+    vi.spyOn(RefreshTokenRepository, 'findByTokenHashWithUser').mockResolvedValueOnce({
+      id: 'rt-valid',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440001',
+        email: 'user@example.com',
+        role: 'USER',
+        isActive: true,
+      },
+    });
+    vi.spyOn(RefreshTokenRepository, 'rotateToken').mockResolvedValueOnce(null);
+
+    await expect(AuthService.refreshTokens({ refreshToken: token })).rejects.toMatchObject({
+      statusCode: 401,
+    });
+  });
+
   it('UserService.updateOwnProfile revokes refresh tokens when password changes', async () => {
     const oldPasswordHash = await hashPassword('OldPass@123');
 
-    vi.spyOn(UserRepository, 'findById').mockResolvedValueOnce({
+    vi.spyOn(UserRepository, 'findByIdWithPassword').mockResolvedValueOnce({
       id: 'u-1',
       name: 'Alice',
       email: 'alice@example.com',
