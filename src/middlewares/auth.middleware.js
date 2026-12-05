@@ -1,4 +1,4 @@
-import { UserModel } from '../models/user.model.js';
+import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken } from '../utils/jwt.js';
@@ -16,7 +16,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   }
 
   const payload = verifyAccessToken(token);
-  const user = await UserModel.findById(payload.sub);
+  const user = await UserRepository.findById(payload.sub);
 
   if (!user || !user.isActive) {
     throw ApiError.unauthorized('User account is inactive or no longer exists');

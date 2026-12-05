@@ -1,0 +1,104 @@
+import { env } from '../config/env.js';
+import { RefreshTokenModel } from '../models/refreshToken.model.js';
+import { RefreshTokenRepository } from '../repositories/refreshToken.repository.js';
+import { UserRepository } from '../repositories/user.repository.js';
+import { ApiError } from '../utils/ApiError.js';
+import {
+  calculateExpiryDate,
+  hashToken,
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from '../utils/jwt.js';
+import { comparePassword, hashPassword } from '../utils/password.js';
+
+export class AuthService {
+  static async issueTokensForUser(user) {
+    const accessToken = signAccessToken({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    const refreshToken = signRefreshToken({ sub: user.id });
+
+    await RefreshTokenRepository.create({
+      tokenHash: hashToken(refreshToken),
+      userId: user.id,
+      expiresAt: calculateExpiryDate(env.JWT_REFRESH_EXPIRES_IN),
+    });
+
+    return {
+      accessToken,
+      refreshToken,
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+    };
+  }
+
+  static async register({ name, email, password }) {
+    const existingUser = await UserRepository.findByEmail(email);
+    if (existingUser) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+
+    const passwordHash = await hashPassword(password);
+    const user = await UserRepository.create({
+      name,
+      email,
+      passwordHash,
+    });
+
+    const tokens = await AuthService.issueTokensForUser(user);
+    return { user, tokens };
+  }
+
+  static async login({ email, password }) {
+    const user = await UserRepository.findByEmail(email);
+    if (!user) {
+      throw ApiError.unauthorized('Invalid email or password');
+    }
+
+    if (!user.isActive) {
+      throw ApiError.forbidden('Account has been deactivated');
+    }
+
+    const isPasswordValid = await comparePassword(password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw ApiError.unauthorized('Invalid email or password');
+    }
+
+    const tokens = await AuthService.issueTokensForUser(user);
+    return { user, tokens };
+  }
+
+  static async refreshTokens({ refreshToken }) {
+    verifyRefreshToken(refreshToken);
+
+    const tokenHash = hashToken(refreshToken);
+    const storedToken = await RefreshTokenRepository.findByTokenHashWithUser(tokenHash);
+
+    if (
+      !RefreshTokenModel.isValid(storedToken) ||
+      !storedToken.user ||
+      !storedToken.user.isActive
+    ) {
+      throw ApiError.unauthorized('Refresh token is invalid, expired, or revoked');
+    }
+
+    await RefreshTokenRepository.revokeByTokenHash(tokenHash);
+    const tokens = await AuthService.issueTokensForUser(storedToken.user);
+
+    return { user: storedToken.user, tokens };
+  }
+
+  static async logout({ refreshToken }) {
+    await RefreshTokenRepository.revokeByTokenHash(hashToken(refreshToken));
+  }
+
+  static async getAuthenticatedUser(userId) {
+    const user = await UserRepository.findById(userId);
+    if (!user) {
+      throw ApiError.notFound('User not found');
+    }
+    return user;
+  }
+}
